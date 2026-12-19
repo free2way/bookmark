@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>拾签 · 本地书签整理</title>
+<style>{{styles}}</style>
+</head>
+<body>
+<div id="shade" data-act="close-nav"></div>
+<aside>
+  <div class="brand">
+    <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+      <path d="M6 8 Q6 4 10 4H24Q28 4 28 8V30L17 24L6 30Z" fill="#ffb059" transform="rotate(-15 17 18)"/>
+      <path d="M10 8Q10 4 14 4H28Q32 4 32 8V33L21 26L10 33Z" fill="#ff6726" stroke="#fafaf9" stroke-width="1.7" transform="rotate(6 21 18)"/>
+      <path d="M22 8Q22.6 14 28 15Q22.6 16 22 22Q21 16 16 15Q21 14 22 8" fill="white"/>
+    </svg><span data-i18n>拾签</span>
+  </div>
+  <nav id="nav"></nav>
+  <div class="side-end">
+    <button data-act="rules"><i data-i="settings-2"></i><span data-i18n>分类规则</span></button>
+    <button data-act="help"><i data-i="circle-question-mark"></i><span data-i18n>使用指南</span></button>
+    <label class="language">
+      <i data-i="globe"></i>
+      <select id="language" aria-label="语言">
+        <option lang="zh-CN" value="zh">简体中文</option>
+        <option lang="en" value="en">English</option>
+        <option lang="ja" value="ja">日本語</option>
+      </select>
+      <i data-i="chevron-down"></i>
+    </label>
+    <div class="local"><i data-i="shield-check"></i><span id="save">仅在本地处理</span></div>
+  </div>
+</aside>
+<main>
+<header>
+  <button class="mobile square" aria-label="展开分类" data-act="nav"><i data-i="menu"></i></button>
+  <label class="search"><i data-i="search"></i><input type="search" id="search" placeholder="搜索书签名称、网址或文件夹" aria-label="搜索书签"><kbd>⌘ K</kbd></label>
+  <button class="btn" data-act="browser" title="读取本机浏览器书签" aria-label="读取浏览器书签"><i data-i="panels-top-left"></i><span data-i18n>读取浏览器</span></button>
+  <button class="btn" data-act="import" title="导入书签 HTML" aria-label="导入书签 HTML"><i data-i="upload"></i><span data-i18n>导入 HTML</span></button>
+  <button class="btn dark" data-act="export" aria-label="导出 HTML" title="导出 HTML"><i data-i="download"></i><span data-i18n>导出 HTML</span></button>
+</header>
+<div class="wrap">
+  <section id="hero">
+    {{hero}}
+    <div class="intro">
+      <h1 data-i18n>一键整理你的书签</h1>
+      <p data-i18n>直接读取本机书签或拖入 HTML 文件，按网站用途自动分类。</p>
+      <div class="hero-actions">
+        <button class="btn orange" data-act="browser"><i data-i="panels-top-left"></i><span data-i18n>读取浏览器书签</span></button>
+        <button class="btn" data-act="import"><i data-i="file-up"></i><span data-i18n>导入 HTML</span></button>
+      </div>
+    </div>
+  </section>
+  <div id="summary"></div>
+  <div class="toolbar">
+    <div id="heading"></div>
+    <button class="btn sort" data-act="sort" aria-label="排序方式"><i data-i="arrow-up-down"></i><span id="sort">默认排序</span><i data-i="chevron-down"></i></button>
+    <div class="switch"><button data-act="list" title="列表视图" aria-label="列表视图"><i data-i="list"></i></button><button data-act="grid" title="网格视图" aria-label="网格视图"><i data-i="layout-grid"></i></button></div>
+  </div>
+  <div id="batch"></div>
+  <section id="results" aria-label="书签列表"></section>
+  <div id="pages"></div>
+</div>
+</main>
+<input hidden type="file" id="file" accept=".html,.htm,text/html">
+<input hidden type="file" id="native-file">
+<div id="drop"><i data-i="file-up"></i><span data-i18n>松开以导入书签 HTML</span></div>
+<div id="popup" hidden></div>
+<dialog id="modal"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>{{script}}</script>
+<!-- {{licenses}} -->
+</body></html>

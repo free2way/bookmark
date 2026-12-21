@@ -1,3 +1,4 @@
+import { bookmarks, destinations, planWrite, readBookmarks, writeBookmarks } from './bookmarks.js'
 import { t, category, reasonLabel, sourceLabel, lang, locales, setLanguage, chooseLanguage } from './i18n.js'
 import {
   palette,
@@ -429,30 +430,151 @@ function edit(item) {
     },
   )
 }
+function downloadHTML(root) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(
+    new Blob([toHTML(data.items, root, category)], { type: 'text/html;charset=utf-8' }),
+  )
+  a.download = 'bookmarks-' + (isDemo() ? 'demo-' : '') + new Date().toLocaleDateString('sv-SE') + '.html'
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+  toast(() => t('已生成 HTML · 共 {0} 条书签', data.items.length))
+}
+
 function exportDialog() {
   if (!data.items.length) return toast(() => t('没有可导出的书签'))
-  const special = data.items.filter((i) => !['https:', 'http:'].includes(getURL(i.url)?.protocol)).length
+  const plan = planWrite(data.items, category)
+  const duplicateCount = plan.skipped
+    ? duplicates(data.items.filter((i) => ['http:', 'https:'].includes(getURL(i.url)?.protocol))).length
+    : groups.length
+  const htmlFolders = [...counts].map(([c, n]) => [category(c), n])
+  const writeFolders = plan.folders.map((f) => [f.title, f.links.length])
+  const preview = (folders) =>
+    folders.map(([title, n]) => `<div>${icon('folder', 15)}${e(title)}<small>${n}</small></div>`).join('')
   dialog(
-    t('导出书签 HTML'),
-    `<p>${isDemo() ? t('当前为示例数据。') : ''}${t('将导出全部 {0} 条书签，按 {1} 个分类建立文件夹。星标和分类规则仅保存在本地。', data.items.length, counts.size)}</p>
-   <label>${t('顶层文件夹名称')}<input type="text" name="root" maxlength="80" value="${isDemo() ? t('拾签示例') : t('拾签整理')}" required></label>
-   <div class="preview">${[...counts].map(([c, n]) => `<div>${icon('folder', 15)}${e(category(c))}<small>${n}</small></div>`).join('')}</div>
-   ${groups.length ? `<p>${t('包含 {0} 组重复网址，默认全部保留。', groups.length)}</p>` : ''}
-   ${special ? `<p>${t('包含 {0} 条特殊地址。Chrome 可能跳过部分地址，请勿运行来源不明的脚本书签。', special)}</p>` : ''}
-   <p>${t('在 Chrome 书签管理器右上角选择「导入书签」。建议先保留原备份，核对新目录后再处理旧书签。')}</p>`,
+    t('导出书签'),
+    `<div class="export-modes">
+      <button type="button" id="to-browser">${icon('panels-top-left')}${t('写入浏览器')}</button>
+      <button type="button" id="to-html">${icon('file-down')}${t('下载 HTML')}</button>
+    </div>
+    ${isDemo() ? `<p class="demo-note">${t('当前为示例数据。')}</p>` : ''}
+    <div id="extension-help" hidden>
+      <h3>${t('请使用拾签扩展版')}</h3>
+      <p>${t('普通网页没有书签写入权限。请在 Chrome 扩展程序页面开启开发者模式，加载项目中的 extension 文件夹。')}</p>
+      <p>${t('点击扩展图标打开拾签，即可直接读取和写入。要沿用本次整理结果，请先下载 HTML，再将文件拖入扩展版。')}</p>
+      <a href="https://github.com/free2way/bookmark#readme" target="_blank" rel="noopener noreferrer">${t('查看安装说明')}</a>
+    </div>
+    <div id="export-details">
+      <div id="write-options">
+        <p>${t('将在当前浏览器配置中新建分类文件夹，保留原书签。已开启同步时，新增书签也可能同步到其他设备。')}</p>
+        <label>${t('保存位置')}<select name="parent" required></select></label>
+        <p id="target-status" role="status"></p>
+      </div>
+      <label>${t('顶层文件夹名称')}<input type="text" name="root" maxlength="80" value="${isDemo() ? t('拾签示例') : t('拾签整理')}" required></label>
+      <p id="export-count"></p>
+      <div class="preview"></div>
+      <p id="duplicate-count"></p>
+      <p id="special"></p>
+      <p id="html-tip">${t('在 Chrome 书签管理器右上角选择「导入书签」。建议先保留原备份，核对新目录后再处理旧书签。')}</p>
+    </div>`,
     t('下载 HTML'),
-    ({ root }) => {
-      if (!root.trim()) return validationError(t('请输入文件夹名称'))
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(
-        new Blob([toHTML(data.items, root.trim(), category)], { type: 'text/html;charset=utf-8' }),
-      )
-      a.download = 'bookmarks-' + (isDemo() ? 'demo-' : '') + new Date().toLocaleDateString('sv-SE') + '.html'
-      document.body.append(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-      toast(() => t('已生成 HTML · 共 {0} 条书签', data.items.length))
+    ({ root, parent }) => {
+      if (!root?.trim()) return validationError(t('请输入文件夹名称'))
+      if (!direct) return downloadHTML(root.trim())
+      if (!bookmarks || !parent || !plan.total || submit.disabled) return false
+      confirmWrite(parent, target.selectedOptions[0].textContent, root.trim(), plan)
+      return false
+    },
+  )
+  const target = $('#modal [name=parent]')
+  const submit = $('#modal footer .orange')
+  const status = $('#target-status')
+  let direct
+  function selectMode(write) {
+    direct = write
+    modal.querySelector('.error')?.remove()
+    $('#to-browser').setAttribute('aria-pressed', String(write))
+    $('#to-html').setAttribute('aria-pressed', String(!write))
+    $('#extension-help').hidden = !write || !!bookmarks
+    $('#export-details').hidden = write && !bookmarks
+    $('#write-options').hidden = !write
+    $('#html-tip').hidden = write
+    target.disabled = !write || !target.options.length
+    submit.hidden = write && !bookmarks
+    submit.disabled = write && (!target.value || !plan.total)
+    submit.textContent = write ? t('核对写入') : t('下载 HTML')
+    $('#export-count').textContent = write
+      ? t('将写入 {0} 条书签，共 {1} 个分类。', plan.total, writeFolders.length)
+      : t(
+          '将导出全部 {0} 条书签，按 {1} 个分类建立文件夹。星标和分类规则仅保存在本地。',
+          data.items.length,
+          counts.size,
+        )
+    $('#modal .preview').innerHTML = preview(write ? writeFolders : htmlFolders)
+    const duplicatesShown = write ? duplicateCount : groups.length
+    $('#duplicate-count').textContent = duplicatesShown
+      ? t('包含 {0} 组重复网址，默认全部保留。', duplicatesShown)
+      : ''
+    $('#special').textContent = !plan.skipped
+      ? ''
+      : write
+        ? t('仅写入 HTTP 和 HTTPS 链接，跳过 {0} 条特殊地址。', plan.skipped)
+        : t('包含 {0} 条特殊地址。Chrome 可能跳过部分地址，请勿运行来源不明的脚本书签。', plan.skipped)
+  }
+  $('#to-browser').onclick = () => selectMode(true)
+  $('#to-html').onclick = () => selectMode(false)
+  selectMode(!!bookmarks && !isDemo())
+  if (!bookmarks) return
+  status.textContent = t('正在读取保存位置…')
+  destinations(bookmarks)
+    .catch(() => [])
+    .then((nodes) => {
+      if (!target.isConnected) return
+      for (const node of nodes) {
+        const suffix = node.syncing === undefined ? '' : node.syncing ? t('同步') : t('本机')
+        target.add(new Option([node.title, suffix].filter(Boolean).join(' · '), node.id))
+      }
+      status.textContent = nodes.length ? '' : t('没有可写入的位置，请改用 HTML。')
+      selectMode(direct)
+    })
+}
+
+function confirmWrite(parent, locationName, root, plan) {
+  dialog(
+    t('确认写入浏览器？'),
+    `<div class="browser-preview"><strong>${e(locationName)} → ${e(root)}</strong>
+      <span>${t('将写入 {0} 条书签，共 {1} 个分类。', plan.total, plan.folders.length)}</span></div>
+      <p>${isDemo() ? t('当前为示例数据。') : ''}${t('只会新建文件夹和书签，不会覆盖或删除原书签。')}</p>
+      <p id="write-status" role="status"></p>`,
+    t('确认写入'),
+    () => {
+      const status = $('#write-status')
+      const form = modal.querySelector('form')
+      if (form.dataset.writing) return false
+      form.dataset.writing = 'true'
+      for (const button of form.querySelectorAll('button')) button.disabled = true
+      const preventClose = (ev) => ev.preventDefault()
+      modal.addEventListener('cancel', preventClose)
+      window.addEventListener('beforeunload', preventClose)
+      const progress = (n) => (status.textContent = t('正在写入 {0} / {1}，请勿关闭此页。', n, plan.total))
+      progress(0)
+      writeBookmarks(bookmarks, parent, root, plan, progress).then((result) => {
+        modal.removeEventListener('cancel', preventClose)
+        window.removeEventListener('beforeunload', preventClose)
+        const message = {
+          done: t('已写入 {0} 条书签。', result.written),
+          conflict: t('已存在同名文件夹。请更换名称后再写入。'),
+          failed: t('无法写入，请检查书签权限和保存位置。'),
+          partial: t('写入中断，已添加 {0} 条。请先检查新文件夹，避免重复添加。', result.written),
+        }[result.status]
+        dialog(
+          result.status === 'done' ? t('写入完成') : t('未完成写入'),
+          `<p>${e(message)}</p><p>${e(locationName)} → ${e(root)}</p>${result.status === 'conflict' ? `<button type="button" class="btn" data-act="export">${t('重新选择')}</button>` : ''}`,
+        )
+      })
+      return false
     },
   )
 }
@@ -552,13 +674,18 @@ async function browserAPI(id) {
   return result
 }
 async function readBrowser(profile) {
-  if (location.protocol !== 'http:' || location.hostname !== '127.0.0.1') {
+  if (!bookmarks && (location.protocol !== 'http:' || location.hostname !== '127.0.0.1')) {
     return browserFallback(t('当前为独立文件模式。你可以选择本机书签文件，无需先从 Chrome 导出。'))
   }
   dialog(t('读取浏览器书签'), `<p id="reading" role="status">${t('正在读取本机书签…')}</p>`)
   const reading = $('#reading')
   const active = () => modal.open && reading.isConnected
   try {
+    if (bookmarks) {
+      const rows = await readBookmarks(bookmarks)
+      if (active()) importBrowserRows(rows, '当前浏览器')
+      return
+    }
     if (!profile) {
       const { profiles } = await browserAPI('profiles')
       if (!active()) return
@@ -583,7 +710,12 @@ async function readBrowser(profile) {
     const { rows } = await browserAPI(profile.id)
     if (active()) importBrowserRows(rows, profile.label)
   } catch (err) {
-    if (active()) browserFallback(t('本机读取服务不可用，请检查拾签服务是否已启动。'))
+    if (active())
+      browserFallback(
+        bookmarks
+          ? t('无法读取，请检查扩展的书签权限。')
+          : t('本机读取服务不可用，请检查拾签服务是否已启动。'),
+      )
   }
 }
 $('#native-file').onchange = async (ev) => {
@@ -617,12 +749,12 @@ function guide() {
   dialog(
     t('使用指南'),
     `<h3>${t('1. 获取浏览器书签')}</h3>
-<p>${t('点击「读取浏览器书签」，选择本机配置并确认数量。拾签仅在你点击时读取，不会写回浏览器。')}</p>
+<p>${t('点击「读取浏览器书签」并确认数量。读取和整理不会更改原书签。')}</p>
 <p>${t('也可以在 Chrome 书签管理器的 ⋮ 菜单中选择「导出书签」。')}</p>
 <h3>${t('2. 导入并整理')}</h3>
 <p>${t('拖入 HTML 或点击「导入 HTML」。拾签按域名、标题、路径和原文件夹分类，不访问网站。点击分类标签调整分类，编辑时可查看依据。勾选多条可批量移动。')}</p>
 <h3>${t('3. 导回 Chrome')}</h3>
-<p>${t('检查「待确认」和「重复书签」，导出 HTML，再从 Chrome 的同一菜单选择「导入书签」。导入会新增书签，请保留原始备份。')}</p>
+<p>${t('检查「待确认」和「重复书签」，点击「导出」。扩展版可以直接写入新文件夹，也可以下载 HTML 后在浏览器中导入。')}</p>
 <h3>${t('4. 下次只整理新增的网址')}</h3>
 <p>${t('再次读取浏览器或导入文件时，选择「只追加新网址」，保留已有分类和星标。')}</p>
 <h3>${t('隐私和存储')}</h3>

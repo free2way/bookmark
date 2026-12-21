@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "拾签 · Shiqian",
+  "version": "1.1.0",
+  "permissions": ["bookmarks"],
+  "action": { "default_title": "拾签 · Shiqian" },
+  "background": { "service_worker": "open.js" }
+}

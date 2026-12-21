@@ -1100,3 +1100,30 @@ dialog code {
     flex-wrap: wrap;
   }
 }
+.export-modes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 4px;
+  background: #f5f5f5;
+  border-radius: 10px;
+}
+.export-modes button {
+  min-height: 38px;
+  padding: 5px;
+  border-radius: 7px;
+  font-size: 13px;
+  white-space: normal;
+}
+.export-modes [aria-pressed='true'] {
+  background: white;
+  color: #b9410a;
+  box-shadow: 0 1px 4px #0001;
+}
+#extension-help a,
+dialog .demo-note,
+#write-status {
+  color: #ad460f;
+}
+.browser-preview strong {
+  overflow-wrap: anywhere;
+}

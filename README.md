@@ -12,6 +12,15 @@ Organize browser bookmarks locally, review duplicate URLs, and export an HTML fi
 
 ![拾签中文界面，显示示例书签、自动分类、星标和原文件夹](docs/screenshots/zh.png)
 
+### 直接写入浏览器（扩展版）
+
+1. 下载并解压项目，保留其中的 `extension` 文件夹。打开 Chrome 的 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的 `extension` 文件夹。安装时需要书签权限。
+2. 点击浏览器工具栏里的拾签扩展图标，在新标签页选择「读取浏览器书签」，核对数量后导入。扩展使用当前浏览器配置，无需启动本机服务。**如果你已在文件版或本机版整理过**，先在原应用下载 HTML，再将文件拖入扩展版。三种模式的存储空间彼此独立。
+3. 整理后点击「导出 → 写入浏览器」，选择「书签栏」或「其他书签」等可用位置，填写新文件夹名称，点击「核对写入」。检查位置和数量，再点「确认写入」。也可选择「下载 HTML」。
+4. 写入会在新文件夹中添加整个书签库的 HTTP(S) 链接，保留重复项。原有书签保持不变。同一位置已有同名文件夹时需要改名。开启浏览器同步后，新增内容可能同步到其他设备。写入期间请保持标签页打开，中断时先检查已创建的内容再决定是否重试。
+
+![写入浏览器前选择保存位置并检查分类和跳过的地址](docs/screenshots/write-zh.png)
+
 ### 快速开始
 
 下载并解压项目，双击 `index.html` 即可离线试用。示例数据可用于试验搜索、分类和去重。首次导入会替换示例数据。
@@ -19,7 +28,7 @@ Organize browser bookmarks locally, review duplicate URLs, and export an HTML fi
 1. **获取书签。** 在 Chrome 打开 `chrome://bookmarks/`，从右上角的 ⋮ 菜单选择「导出书签」。保留原始 HTML 作为备份，把文件拖进拾签，或点击「导入 HTML」。
 2. **检查分类。** 先查看「待确认」。悬停分类标签或打开「更多操作 → 编辑书签」查看分类依据。点击标签可调整分类，勾选多条可批量移动。按 `⌘ K` 或 `Ctrl K` 在当前视图中搜索标题、网址、原文件夹或分类。
 3. **检查重复项。** 「重复书签」按完整网址分组，协议、查询参数或锚点不同的链接会分别保留。确认去重时，每组优先保留第一条星标书签，否则保留最早导入的一条。移动、移除和去重后可在提示条上撤销。
-4. **导回浏览器。** 点击「导出 HTML」，核对分类与数量，设置顶层文件夹名称并下载。在 Chrome 的同一菜单中选择「导入书签」。Chrome 会新增书签，先核对新目录，再决定如何处理旧书签。
+4. **导回浏览器。** 点击「导出 → 下载 HTML」，核对分类与数量，设置顶层文件夹名称并下载。在 Chrome 的同一菜单中选择「导入书签」。Chrome 会新增书签，先核对新目录，再决定如何处理旧书签。
 
 ### 直接读取本机浏览器
 
@@ -42,6 +51,15 @@ Shiqian runs locally without an account or API key. The interface supports **Sim
 
 ![Shiqian in English showing sample bookmarks, suggested categories, stars and original folders](docs/screenshots/en.png)
 
+### Save directly to your browser with the extension
+
+1. Download and unzip the project. Keep the `extension` folder in place. Open `chrome://extensions/` in Chrome, enable **Developer mode**, click **Load unpacked** and select the `extension` folder containing `manifest.json`. The extension requests the bookmarks permission.
+2. Open Shiqian from the browser toolbar. Choose **Read browser bookmarks** and check the count before importing. The extension uses the current browser profile without a local server. **Already organized a library?** Download HTML in the original app and drop it into the extension. The extension, standalone file and local service each have separate storage.
+3. Choose **Export → Save to browser**, select a destination such as the bookmarks bar, name the new folder and click **Review**. Check the destination and count before clicking **Save bookmarks**. You can also choose **Download HTML**.
+4. The extension adds all HTTP(S) links in the library, including duplicates, under a new folder. It leaves existing bookmarks in place and asks for a different name if that folder exists. Browser sync may copy additions to other devices. Keep the tab open during the operation. If interrupted, inspect the new folder before retrying.
+
+![Review the destination, categories and skipped URLs before saving](docs/screenshots/write-en.png)
+
 ### Quick start
 
 Download and unzip the project, then open `index.html` in your browser. Try searching, moving bookmarks and removing duplicates offline with the sample library. Your first import replaces the samples.
@@ -49,7 +67,7 @@ Download and unzip the project, then open `index.html` in your browser. Try sear
 1. **Import a copy.** Open `chrome://bookmarks/` in Chrome and choose **Export bookmarks** from the top-right ⋮ menu. Keep the original HTML file as a backup. Drop it onto Shiqian or choose **Import HTML**.
 2. **Check categories.** Start with **Needs review**. Hover over a category or open **More actions → Edit bookmark** to see why it was chosen. Click the category to change it, or select several bookmarks to move them together. Press `⌘ K` or `Ctrl K` to search the current view by title, URL, original folder or category.
 3. **Review duplicates.** **Duplicates** groups matching URLs. Different protocols, query strings and fragments count as separate links. Once you confirm removal, each group keeps its first starred copy or, if none are starred, the first copy imported. Use **Undo** in the notification after moving or removing bookmarks.
-4. **Return to Chrome.** Choose **Export HTML**, check the category counts, name the parent folder and download the file. In Chrome, choose **Import bookmarks** from the same menu. Chrome adds new entries, so check the imported folders before changing the originals.
+4. **Return to Chrome.** Choose **Export → Download HTML**, check the category counts, name the parent folder and download the file. In Chrome, choose **Import bookmarks** from the same menu. Chrome adds new entries, so check the imported folders before changing the originals.
 
 ### Read local browser profiles
 
@@ -83,6 +101,7 @@ npm start
 | `src/main.js`, `src/page.html`, `src/style.css` | 界面与交互 / Interface and interactions |
 | `src/i18n.js`, `src/translations.json` | 语言选择与翻译 / Language selection and translations |
 | `browser-source.mjs`, `server.mjs` | 仅限本机的只读浏览器接口 / Read-only browser access on the loopback interface |
-| `build.mjs` | 打包独立文件 `index.html` / Builds the standalone `index.html` |
+| `src/bookmarks.js`, `extension/` | 扩展版读写书签 / Extension bookmark access |
+| `build.mjs` | 构建独立文件和扩展版 / Builds standalone and extension versions |
 
 书签解析与图标 / Bookmark parsing and icons · [htmlparser2](https://github.com/fb55/htmlparser2) · [Lucide](https://lucide.dev/) · [Simple Icons](https://simpleicons.org/)

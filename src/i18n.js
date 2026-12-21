@@ -24,7 +24,7 @@ export function reasonLabel(value) {
   return [t(label), ...detail].join(' · ')
 }
 export function sourceLabel(source) {
-  if (source === '合并的书签库') return t(source)
+  if (source === '合并的书签库' || source === '当前浏览器') return t(source)
   return source.replace(
     /^(Chrome|Edge|Brave|Chromium) · (默认配置|Profile \d+)( · 账号书签)?$/,
     (_, name, profile, account) => [name, t(profile), ...(account ? [t('账号书签')] : [])].join(' · '),

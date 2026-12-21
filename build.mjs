@@ -55,3 +55,11 @@ for (const [name, content] of Object.entries({
   html = html.replace('{{' + name + '}}', () => content)
 fs.writeFileSync('index.html', html)
 console.log('Built index.html', html.length)
+
+// Manifest V3 requires packaged scripts. Both variants use the same UI and logic.
+const extensionPage = html
+  .replace("script-src 'unsafe-inline'", "script-src 'self'")
+  .replace('<script>' + js + '</script>', '<script src="app.js"></script>')
+if (extensionPage.includes('<script>')) throw Error('Unexpected inline extension script')
+fs.writeFileSync('extension/index.html', extensionPage)
+fs.writeFileSync('extension/app.js', js)
